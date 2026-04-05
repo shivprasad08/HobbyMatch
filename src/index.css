@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --color-primary: #7cb518;
+  --color-bg: #ffffff;
+  --color-shell-dark: #2b2b2b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
+  background: var(--color-bg);
+  color: #111827;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.page-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.5rem, 2vw + 1rem, 2.25rem);
+  color: var(--color-primary);
+}
+
+.component-shell {
+  border: 1px dashed #d1d5db;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
