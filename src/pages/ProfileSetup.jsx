@@ -6,28 +6,34 @@ import { useAppContext } from '../context/AppContext.jsx'
 
 function ProfileSetup() {
   const navigate = useNavigate()
-  const { currentUser, setCurrentUser } = useAppContext()
+  const { register } = useAppContext()
 
   const [email, setEmail] = useState('')
-  const [firstName, setFirstName] = useState('ABC')
-  const [lastName, setLastName] = useState('XYZ')
-  const [birthday, setBirthday] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
+    if (!email || !firstName) {
+      alert('Email and First Name are required')
+      return
+    }
+
+    setLoading(true)
     const fullName = `${firstName} ${lastName}`.trim()
 
-    setCurrentUser({
-      ...currentUser,
+    const res = await register({
       name: fullName,
-      photo: currentUser.photo || 'https://i.pravatar.cc/100',
-      city: currentUser.city || 'Pune',
       email,
-      firstName,
-      lastName,
-      birthday,
+      city: 'Pune', // Default for now
     })
 
-    navigate('/login')
+    if (res.success) {
+      navigate('/home')
+    } else {
+      alert(res.message)
+    }
+    setLoading(false)
   }
 
   return (
@@ -43,7 +49,7 @@ function ProfileSetup() {
                 className="back-button"
                 type="button"
                 aria-label="Go back"
-                onClick={() => navigate('/home')}
+                onClick={() => navigate('/login')}
               >
                 <ArrowLeft size={20} color="#1a1a1a" />
               </button>
@@ -62,22 +68,9 @@ function ProfileSetup() {
                   <p className="add-photo-text">Add Photo</p>
                 </section>
 
-                <section className="section-block">
-                  <div className="label-row">
-                    <label className="field-label">Mobile Number</label>
-                    <button className="edit-link" type="button">
-                      Edit Number
-                    </button>
-                  </div>
-                  <input className="text-input readonly-input" value="+91 - 1234567890" readOnly />
-                </section>
-
                 <section className="section-block section-gap-lg">
                   <div className="label-row">
-                    <label className="field-label">Email Address</label>
-                    <button className="edit-link" type="button">
-                      Edit Email
-                    </button>
+                    <label className="field-label">Email Address *</label>
                   </div>
                   <input
                     className="text-input"
@@ -101,29 +94,18 @@ function ProfileSetup() {
                     </div>
 
                     <div>
-                      <label className="field-label">Last Name *</label>
+                      <label className="field-label">Last Name</label>
                       <input
                         className="text-input"
                         value={lastName}
                         onChange={(event) => setLastName(event.target.value)}
                       />
                     </div>
-
-                    <div>
-                      <label className="field-label">Birthday *</label>
-                      <input
-                        className="text-input"
-                        type="date"
-                        placeholder="DD/MM/YYYY"
-                        value={birthday}
-                        onChange={(event) => setBirthday(event.target.value)}
-                      />
-                    </div>
                   </div>
                 </section>
 
-                <button className="save-button" type="button" onClick={handleSaveChanges}>
-                  Save Changes
+                <button className="save-button" type="button" onClick={handleSaveChanges} disabled={loading}>
+                  {loading ? 'Creating...' : 'Create Account'}
                 </button>
               </div>
             </div>
@@ -137,7 +119,7 @@ function ProfileSetup() {
           height: 100vh;
           margin: 0;
           padding: 0;
-          background: #2b2b2b;
+          background: #f5f5f5;
           overflow: hidden;
           display: flex;
           justify-content: center;
@@ -145,13 +127,15 @@ function ProfileSetup() {
         }
 
         .profile-card {
-          width: 100vw;
-          max-width: none;
-          height: 100vh;
-          border-radius: 0;
+          width: 100%;
+          max-width: 500px;
+          height: auto;
+          max-height: 90vh;
+          border-radius: 12px;
           background: #fff;
           position: relative;
           overflow: hidden;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         }
 
         .profile-layer {
@@ -322,6 +306,10 @@ function ProfileSetup() {
           background: #7cb518;
           color: #fff;
           cursor: pointer;
+        }
+        
+        .save-button:disabled {
+          background: #ccc;
         }
 
         @media (max-width: 639px) {

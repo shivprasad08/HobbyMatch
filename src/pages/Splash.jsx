@@ -4,19 +4,18 @@ import BlobDecoration from '../components/BlobDecoration.jsx'
 
 function Splash() {
   const navigate = useNavigate()
-  const shouldAutoRedirect = new URLSearchParams(window.location.search).get('redirect') === '1'
 
   useEffect(() => {
-    if (!shouldAutoRedirect) {
-      return undefined
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      navigate('/login')
-    }, 2500)
-
-    return () => window.clearTimeout(timeoutId)
-  }, [navigate, shouldAutoRedirect])
+    const userId = localStorage.getItem('userId')
+    const timer = window.setTimeout(() => {
+      if (userId) {
+        navigate('/home')
+      } else {
+        navigate('/login')
+      }
+    }, 2000)
+    return () => window.clearTimeout(timer)
+  }, [navigate])
 
   return (
     <>

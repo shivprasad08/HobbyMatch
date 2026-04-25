@@ -1,23 +1,29 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BlobDecoration from '../components/BlobDecoration.jsx'
 import { useAppContext } from '../context/AppContext.jsx'
 
 function Login() {
   const navigate = useNavigate()
-  const { setIsLoggedIn, setCurrentUser } = useAppContext()
+  const { login } = useAppContext()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleGoogleContinue = () => {
-    setIsLoggedIn(true)
-    setCurrentUser({
-      name: 'Raj Sharma',
-      photo: null,
-      city: 'Pune',
-    })
-    navigate('/location-picker')
-  }
-
-  const handleEmailContinue = () => {
-    navigate('/location-picker')
+  const handleLogin = async (e) => {
+    e?.preventDefault()
+    if (!email) {
+      alert('Please enter email')
+      return
+    }
+    setLoading(true)
+    const res = await login(email, password || 'default') // backend ignores password for now
+    if (res.success) {
+      navigate('/home')
+    } else {
+      alert(res.message)
+    }
+    setLoading(false)
   }
 
   const handleCreateAccount = () => {
@@ -44,29 +50,29 @@ function Login() {
             <p className="login-subtitle">Discover activities and connect with</p>
             <p className="login-subtitle login-subtitle-second">people who share your hobbies.</p>
 
-            <button className="action-button google-button" type="button" onClick={handleGoogleContinue}>
-              Continue with Google
-            </button>
+            <form onSubmit={handleLogin} style={{ width: '100%' }}>
+              <div style={{ marginBottom: '12px' }}>
+                <input
+                  className="mobile-input-wrap"
+                  style={{ width: '100%', boxSizing: 'border-box' }}
+                  type="email"
+                  placeholder="Email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
 
-            <button className="action-button email-button" type="button" onClick={handleEmailContinue}>
-              Continue with Email
-            </button>
+              <button className="action-button google-button" type="submit" disabled={loading}>
+                {loading ? 'Logging in...' : 'Login'}
+              </button>
+            </form>
 
             <div className="or-divider" aria-hidden="true">
               <span className="line" />
               <span className="or-text">OR</span>
               <span className="line" />
             </div>
-
-            <label className="mobile-input-wrap" aria-label="Continue with mobile number">
-              <span className="country-code">+91</span>
-              <input
-                className="mobile-input"
-                type="tel"
-                placeholder="Continue with mobile number"
-                inputMode="numeric"
-              />
-            </label>
 
             <p className="create-account-row">
               <span className="muted-text">New here? </span>
@@ -96,7 +102,7 @@ function Login() {
           margin: 0;
           padding: 0;
           overflow: hidden;
-          background: #2b2b2b;
+          background: #f5f5f5;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -105,15 +111,17 @@ function Login() {
         .login-card {
           position: relative;
           overflow: hidden;
-          border-radius: 0;
+          border-radius: 12px;
           background: #ffffff;
-          width: 100vw;
-          max-width: none;
-          height: 100vh;
+          width: 100%;
+          max-width: 480px;
+          height: auto;
+          min-height: 400px;
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: clamp(1.5rem, 4vw, 2.5rem);
+          padding: 40px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         }
 
         .skip-button {
@@ -173,6 +181,10 @@ function Login() {
           background: #7cb518;
           color: #ffffff;
           margin-bottom: 12px;
+        }
+
+        .google-button:disabled {
+          background: #ccc;
         }
 
         .email-button {

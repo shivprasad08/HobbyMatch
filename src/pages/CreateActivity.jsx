@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react'
-import { ArrowLeft, Calendar, ChevronDown, Clock, Image, MapPin } from 'lucide-react'
+import { Calendar, ChevronDown, Clock, Image as ImageIcon, MapPin } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Footer from '../components/Footer.jsx'
+import Navbar from '../components/Navbar.jsx'
 import { useAppContext } from '../context/AppContext.jsx'
+import api from '../utils/api.js'
 
 const defaultPreview = 'https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=400'
 
 function CreateActivity() {
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
-  const { currentUser, setHostedActivities } = useAppContext()
+  const { setHostedActivities } = useAppContext()
 
   const [formData, setFormData] = useState({
     image: null,
@@ -22,6 +24,7 @@ function CreateActivity() {
     time: '06:00',
     capacity: '15',
   })
+  const [loading, setLoading] = useState(false)
 
   const updateField = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -42,7 +45,7 @@ function CreateActivity() {
     reader.readAsDataURL(file)
   }
 
-  const publishActivity = () => {
+  const publishActivity = async () => {
     const required = [formData.title, formData.date, formData.time, formData.location, formData.category]
     const isValid = required.every((item) => String(item).trim().length > 0)
 
@@ -51,44 +54,43 @@ function CreateActivity() {
       return
     }
 
-    const newActivity = {
-      id: Date.now(),
-      title: formData.title,
-      category: formData.category,
-      location: formData.location,
-      date: formData.date,
-      time: formData.time,
-      image: formData.imagePreview || defaultPreview,
-      description: formData.description,
-      host: currentUser?.name || 'You',
-      peopleJoined: 0,
-    }
+    try {
+      setLoading(true)
+      const payload = {
+        title: formData.title,
+        category: formData.category,
+        location: formData.location,
+        date: formData.date,
+        time: formData.time,
+        image: formData.imagePreview === defaultPreview ? '' : formData.imagePreview,
+        description: formData.description,
+        capacity: Number(formData.capacity) || 0,
+      }
 
-    setHostedActivities((prev) => [...prev, newActivity])
-    navigate('/home')
+      const { data } = await api.post('/activities', payload)
+      setHostedActivities((prev) => [...prev, data])
+      navigate('/home')
+    } catch (error) {
+      console.error('Failed to publish activity:', error)
+      alert(error.response?.data?.message || 'Failed to publish activity')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
     <>
-      <main className="create-shell">
-        <section className="create-card" aria-label="Create activity card">
-          <header className="create-topbar">
-            <button
-              className="create-back"
-              type="button"
-              aria-label="Go back"
-              onClick={() => navigate('/home')}
-            >
-              <ArrowLeft size={20} color="#1a1a1a" />
-            </button>
-            <h1 className="create-title">Create Activity</h1>
-          </header>
+      <main className="bms-create-page">
+        <Navbar />
 
-          <div className="create-scroll-area">
-            <div className="create-content">
-              <section className="top-grid">
+        <div className="bms-create-content">
+          <div className="bms-container">
+            <div className="bms-form-card">
+              <h1 className="bms-form-title">Create an Activity</h1>
+
+              <div className="bms-form-grid-top">
                 <div
-                  className="upload-box"
+                  className="bms-upload-box"
                   role="button"
                   tabIndex={0}
                   onClick={() => fileInputRef.current?.click()}
@@ -100,14 +102,13 @@ function CreateActivity() {
                   }}
                 >
                   {formData.imagePreview ? (
-                    <img src={formData.imagePreview} alt="Activity preview" className="upload-image" />
+                    <img src={formData.imagePreview} alt="Preview" className="bms-upload-img" />
                   ) : (
-                    <div className="upload-placeholder">
-                      <Image size={32} color="#aaa" />
+                    <div className="bms-upload-placeholder">
+                      <ImageIcon size={32} color="#aaa" />
                       <span>Upload Image</span>
                     </div>
                   )}
-
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -117,21 +118,21 @@ function CreateActivity() {
                   />
                 </div>
 
-                <div>
-                  <label className="field-label">Description</label>
+                <div className="bms-field-group">
+                  <label className="bms-label">Description</label>
                   <textarea
-                    className="field-input description-input"
+                    className="bms-input bms-textarea"
                     value={formData.description}
                     onChange={(event) => updateField('description', event.target.value)}
                   />
                 </div>
-              </section>
+              </div>
 
-              <section className="fields-grid">
-                <div>
-                  <label className="field-label">Activity Title</label>
+              <div className="bms-form-grid-fields">
+                <div className="bms-field-group">
+                  <label className="bms-label">Activity Title</label>
                   <input
-                    className="field-input"
+                    className="bms-input"
                     type="text"
                     placeholder="Enter activity title"
                     value={formData.title}
@@ -139,11 +140,11 @@ function CreateActivity() {
                   />
                 </div>
 
-                <div>
-                  <label className="field-label">Category</label>
-                  <div className="select-wrap">
+                <div className="bms-field-group">
+                  <label className="bms-label">Category</label>
+                  <div className="bms-input-icon-wrap">
                     <select
-                      className="field-input select-input"
+                      className="bms-input bms-select"
                       value={formData.category}
                       onChange={(event) => updateField('category', event.target.value)}
                     >
@@ -157,16 +158,16 @@ function CreateActivity() {
                       <option value="Education">Education</option>
                       <option value="Other">Other</option>
                     </select>
-                    <ChevronDown size={14} color="#777" className="select-icon" />
+                    <ChevronDown size={14} color="#777" className="bms-icon-right" />
                   </div>
                 </div>
 
-                <div>
-                  <label className="field-label">Date</label>
-                  <div className="icon-input-wrap">
-                    <Calendar size={14} color="#7CB518" className="left-icon" />
+                <div className="bms-field-group">
+                  <label className="bms-label">Date</label>
+                  <div className="bms-input-icon-wrap">
+                    <Calendar size={14} color="#7CB518" className="bms-icon-left" />
                     <input
-                      className="field-input icon-padded"
+                      className="bms-input bms-input-padded"
                       type="date"
                       value={formData.date}
                       onChange={(event) => updateField('date', event.target.value)}
@@ -174,12 +175,12 @@ function CreateActivity() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="field-label">Location</label>
-                  <div className="icon-input-wrap">
-                    <MapPin size={14} color="#7CB518" className="left-icon" />
+                <div className="bms-field-group">
+                  <label className="bms-label">Location</label>
+                  <div className="bms-input-icon-wrap">
+                    <MapPin size={14} color="#7CB518" className="bms-icon-left" />
                     <input
-                      className="field-input icon-padded"
+                      className="bms-input bms-input-padded"
                       type="text"
                       value={formData.location}
                       onChange={(event) => updateField('location', event.target.value)}
@@ -187,12 +188,12 @@ function CreateActivity() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="field-label">Time</label>
-                  <div className="icon-input-wrap">
-                    <Clock size={14} color="#7CB518" className="left-icon" />
+                <div className="bms-field-group">
+                  <label className="bms-label">Time</label>
+                  <div className="bms-input-icon-wrap">
+                    <Clock size={14} color="#7CB518" className="bms-icon-left" />
                     <input
-                      className="field-input icon-padded"
+                      className="bms-input bms-input-padded"
                       type="time"
                       value={formData.time}
                       onChange={(event) => updateField('time', event.target.value)}
@@ -200,187 +201,156 @@ function CreateActivity() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="field-label">Capacity</label>
+                <div className="bms-field-group">
+                  <label className="bms-label">Capacity</label>
                   <input
-                    className="field-input"
+                    className="bms-input"
                     type="number"
                     placeholder="Max participants"
                     value={formData.capacity}
                     onChange={(event) => updateField('capacity', event.target.value)}
                   />
                 </div>
-              </section>
+              </div>
 
-              <button className="publish-button" type="button" onClick={publishActivity}>
-                Publish Activity
-              </button>
+              <div className="bms-form-actions">
+                <button className="bms-publish-btn" type="button" onClick={publishActivity} disabled={loading}>
+                  {loading ? 'Publishing...' : 'Publish Activity'}
+                </button>
+              </div>
             </div>
           </div>
+        </div>
 
-          <Footer />
-        </section>
+        <Footer />
       </main>
 
       <style>{`
-        .create-shell {
+        .bms-create-page {
           width: 100vw;
-          height: 100vh;
+          min-height: 100vh;
           margin: 0;
           padding: 0;
-          background: #2b2b2b;
-          overflow: hidden;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .create-card {
-          width: 100vw;
-          max-width: none;
-          height: 100vh;
-          border-radius: 0;
-          background: #fff;
-          overflow: hidden;
+          background: #f5f5f5;
           display: flex;
           flex-direction: column;
         }
 
-        .create-topbar {
-          flex-shrink: 0;
-          background: #fff;
-          border-bottom: 1px solid #f0f0f0;
-          padding: 14px 24px;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .create-back {
-          border: none;
-          background: transparent;
-          padding: 0;
-          margin: 0;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-        }
-
-        .create-title {
-          margin: 0;
-          font-size: 1.1rem;
-          font-weight: 600;
-          color: #1a1a1a;
-        }
-
-        .create-scroll-area {
+        .bms-create-content {
           flex: 1;
-          overflow-y: auto;
-          padding: 24px;
+          padding: 40px 0;
         }
 
-        .create-content {
-          width: min(100%, 1100px);
+        .bms-container {
+          width: min(100%, 1240px);
+          margin: 0 auto;
+          padding: 0 24px;
+          box-sizing: border-box;
+        }
+
+        .bms-form-card {
+          background: #ffffff;
+          border-radius: 12px;
+          padding: 32px;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+          max-width: 800px;
           margin: 0 auto;
         }
 
-        .top-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 20px;
-          align-items: start;
+        .bms-form-title {
+          margin: 0 0 24px;
+          font-size: 1.6rem;
+          font-weight: 700;
+          color: #1a1a1a;
+          text-align: center;
         }
 
-        .upload-box {
+        .bms-form-grid-top {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 24px;
+          margin-bottom: 24px;
+        }
+
+        .bms-upload-box {
           width: 100%;
           aspect-ratio: 4 / 3;
-          border-radius: 10px;
+          border-radius: 8px;
           overflow: hidden;
           cursor: pointer;
-          position: relative;
-          background: #f5f5f5;
+          background: #fafafa;
           border: 2px dashed #d0d0d0;
           display: flex;
           align-items: center;
           justify-content: center;
+          transition: border-color 0.2s;
         }
 
-        .upload-image {
+        .bms-upload-box:hover {
+          border-color: #7cb518;
+        }
+
+        .bms-upload-img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          display: block;
         }
 
-        .upload-placeholder {
+        .bms-upload-placeholder {
           display: flex;
           flex-direction: column;
           align-items: center;
-          justify-content: center;
           gap: 8px;
-          color: #aaa;
-          font-size: 0.8rem;
+          color: #888;
+          font-size: 0.9rem;
         }
 
-        .field-label {
-          display: inline-block;
-          margin-bottom: 6px;
-          font-size: 0.82rem;
-          font-weight: 500;
-          color: #555;
+        .bms-field-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
         }
 
-        .field-input {
+        .bms-label {
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: #444;
+        }
+
+        .bms-input {
           width: 100%;
-          border: 1.5px solid #d0d0d0;
-          border-radius: 8px;
+          border: 1px solid #d0d0d0;
+          border-radius: 6px;
           padding: 10px 12px;
-          font-size: 0.88rem;
+          font-size: 0.9rem;
           color: #1a1a1a;
-          background: #fff;
+          background: #ffffff;
           box-sizing: border-box;
+          transition: border-color 0.2s;
         }
 
-        .field-input:focus {
+        .bms-input:focus {
           outline: none;
           border-color: #7cb518;
         }
 
-        .description-input {
-          height: 130px;
-          resize: none;
+        .bms-textarea {
+          height: 100%;
+          min-height: 120px;
+          resize: vertical;
         }
 
-        .fields-grid {
-          margin-top: 4px;
+        .bms-form-grid-fields {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 16px;
+          gap: 20px;
         }
 
-        .select-wrap {
+        .bms-input-icon-wrap {
           position: relative;
         }
 
-        .select-input {
-          appearance: none;
-          padding-right: 36px;
-        }
-
-        .select-icon {
-          position: absolute;
-          right: 12px;
-          top: 50%;
-          transform: translateY(-50%);
-          pointer-events: none;
-        }
-
-        .icon-input-wrap {
-          position: relative;
-        }
-
-        .left-icon {
+        .bms-icon-left {
           position: absolute;
           left: 12px;
           top: 50%;
@@ -388,36 +358,64 @@ function CreateActivity() {
           pointer-events: none;
         }
 
-        .icon-padded {
+        .bms-icon-right {
+          position: absolute;
+          right: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          pointer-events: none;
+        }
+
+        .bms-input-padded {
           padding-left: 36px;
         }
 
-        .publish-button {
-          display: block;
-          margin: 24px auto 0;
-          width: 280px;
-          border: none;
-          border-radius: 25px;
-          padding: 13px;
-          font-size: 1rem;
-          font-weight: 500;
-          color: #fff;
-          background: #7cb518;
-          cursor: pointer;
+        .bms-select {
+          appearance: none;
+          padding-right: 36px;
         }
 
-        @media (max-width: 639px) {
-          .create-scroll-area {
-            padding: 16px;
-          }
+        .bms-form-actions {
+          margin-top: 32px;
+          display: flex;
+          justify-content: center;
+        }
 
-          .top-grid,
-          .fields-grid {
+        .bms-publish-btn {
+          width: 100%;
+          max-width: 300px;
+          border: none;
+          background: #7cb518;
+          color: #ffffff;
+          border-radius: 6px;
+          padding: 14px;
+          font-size: 1.05rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+
+        .bms-publish-btn:disabled {
+          background: #ccc;
+          cursor: not-allowed;
+        }
+
+        .bms-publish-btn:hover:not(:disabled) {
+          background: #6ba014;
+        }
+
+        @media (max-width: 640px) {
+          .bms-form-grid-top,
+          .bms-form-grid-fields {
             grid-template-columns: 1fr;
           }
-
-          .publish-button {
-            width: 100%;
+          
+          .bms-textarea {
+            min-height: 100px;
+          }
+          
+          .bms-form-card {
+            padding: 24px 16px;
           }
         }
       `}</style>
